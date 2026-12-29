@@ -1,0 +1,4 @@
+interface:
+  display_name: "课堂笔记整理"
+  short_description: "逐页对照课件、录音与逐字稿，按已定稿的样式整理可打印的开卷复习笔记"
+  default_prompt: "用 $lecture-notes 整理行政法第七讲，按第五、六讲的标准接在现有 Word 复习笔记后面，另起一页。"

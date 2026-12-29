@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>LawMap · 课堂导图</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{--ink:#182f37;--muted:#536970;--soft:#e6f3ed;--tone:#146858;--line:#cbdcd7;--link:#94bfb0;display:flex;flex-direction:column;font:15px/1.55 "Microsoft YaHei","PingFang SC",sans-serif;color:var(--ink);background:#f8faf8}
+nav,footer,.row,.ctrl,.meta,.tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap}nav,footer{justify-content:space-between;background:white;padding:10px clamp(12px,2vw,40px);border-bottom:1px solid var(--line)}
+.brand{font-weight:bold;color:var(--tone);font-size:18px;margin-right:8px;letter-spacing:-.7px;display:flex;gap:7px;align-items:center}
+button,input{font:inherit;color:inherit;border-radius:7px;border:1px solid var(--line);background:white;padding:7px 11px}button{cursor:pointer;font-size:14px;line-height:1.45}button:hover{background:var(--soft);color:var(--tone)}button:focus-visible,summary:focus-visible{outline:3px solid #45a89c;outline-offset:3px}
+button[aria-pressed=true]{background:var(--tone);color:white;border-color:var(--tone)}
+[hidden]{display:none!important}
+#path{display:flex;gap:6px;padding:6px 2vw;align-items:center;overflow:auto;flex-shrink:0;font-size:14px;white-space:nowrap;background:#f1f6f4;border-bottom:1px solid #e2ebe7}
+#path button{border:0;background:none;color:var(--tone);padding:4px}#path button:hover{text-decoration:underline}#path span{font-weight:600;padding-left:5px}
+#viewport{display:flex;overflow:auto;flex:1;min-height:0;position:relative;overscroll-behavior:contain}
+#stage{margin:auto;padding:34px 42px;flex:none;zoom:var(--scale,1)}
+.tree,.limb{display:flex;align-items:center;width:max-content;position:relative}
+.box{position:relative;flex:none;background:white;padding:13px 16px;border:1px solid var(--line);border-radius:13px;max-width:335px;min-width:142px;overflow-wrap:anywhere}
+.hub>.box{min-width:198px;max-width:320px;background:#164b46;color:white;border-color:#164b46;padding:21px}
+.hub>.box h1{font:700 25px/1.48 "Noto Serif SC",SimSun,serif;margin:0;color:#fff}
+.hub>.box .meta,.hub>.box .question{color:#d6eee7}
+.hub>.box .tools button{background:#2d625c;color:#fff;border-color:#658681}
+.hub>.box .tools button:hover{background:#416f68}
+.limb>.box.parents{background:var(--soft);border-color:transparent}
+.title{font-size:17px;font-weight:700;color:var(--tone);margin:0;line-height:1.48}
+.box p{margin:7px 0 0}.question{color:var(--muted);font-size:14px}
+.meta{font-size:13px;line-height:1.5;color:var(--tone);margin-bottom:5px;font-weight:600}
+.tag{border:1px solid currentColor;font-size:12px;padding:0 5px;border-radius:5px}
+.tools{margin-top:9px;gap:5px}
+.tools button,.btnlink{font-size:13px;padding:3px 8px;background:transparent;color:var(--tone);border-color:var(--link)}
+.tools button:hover{background:white}
+.children{position:relative;display:flex;flex-direction:column;align-items:flex-start;margin-left:52px;min-height:0}
+.children:before,.limb:before,.limb:after{content:"";position:absolute;pointer-events:none}
+.children:before{width:27px;left:-52px;top:50%;border-top:2px solid var(--link)}
+.limb{padding:8px 0}
+.limb:before{width:26px;left:-26px;top:50%;border-top:2px solid var(--link)}
+.limb:after{left:-26px;height:100%;top:0;border-left:2px solid var(--link)}
+.limb:first-child:after{height:50%;top:50%}
+.limb:last-child:after{height:50%}
+.limb:only-child:after{display:none}
+.ordered>.limb:after{border-left-style:dashed}
+.step{border-radius:5px;padding:1px 6px;color:white;background:var(--tone)}
+.box.has-table{max-width:620px}
+.grid{margin-top:10px;overflow:auto;max-width:100%;color:var(--ink)}
+table{font-size:14px;line-height:1.6;border-collapse:collapse;width:100%;background:white}
+td,th{text-align:left;padding:7px 9px;border:1px solid #c9d8d6;vertical-align:top;min-width:79px}
+th{font-weight:600;color:var(--tone);background:#edf3f1}
+.reveal{color:var(--tone);background:#fff;font-weight:600;border:1px dashed var(--tone);font-size:14px}
+.answer .reveal{margin-top:8px}
+.links{display:grid;justify-items:start;gap:5px;margin-top:10px}
+.btnlink{text-align:left;background:#fff;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--line);border-bottom:0;color:var(--muted);font-size:13px;padding-block:7px}
+footer button{padding:4px 10px}
+#count{font-size:13px}#hint{max-width:60vw}
+dialog{width:min(660px,96vw);border:0;border-radius:16px;max-height:90dvh;padding:0;color:var(--ink)}
+dialog::backdrop{background:#102e3b60}
+dialog header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:15px 21px;border-bottom:1px solid var(--line);position:sticky;top:0;background:white;z-index:1}
+h2{font-size:18px;margin:0;overflow-wrap:anywhere}
+#body{padding:16px 22px 30px;overflow-wrap:anywhere}
+#body p{white-space:pre-wrap;margin:0 0 15px}
+#body h3{margin:17px 0 7px;font-size:15px;color:var(--tone)}
+#body .src{padding:14px;background:#f5f8f6;border-radius:6px;font-size:15px;line-height:1.8}
+#query{width:100%;cursor:text}
+#results button{display:block;width:100%;border:0;text-align:left;padding:11px;margin-top:7px}
+#results small{color:var(--muted);display:block;font-size:13px}
+/* Native views use the same data, evidence and recall state as the outline. */
+.figure-index{display:grid;gap:10px}
+.figure-index button{padding:14px 16px;text-align:left;font-size:16px;display:grid;gap:5px;overflow-wrap:anywhere}
+.figure-index small{font-size:13px;color:var(--muted)}
+.figure-index b{color:var(--tone);font-size:13px}
+[data-kind="decision"]{--tone:#86466a;--soft:#f9eef4;--link:#bc91aa}
+[data-kind="timeline"]{--tone:#285d99;--soft:#edf4fe;--link:#93afd3}
+[data-kind="causal"]{--tone:#5a509a;--soft:#f1effd;--link:#aca8db}
+.box .tools .graph-btn,#figures{background:var(--tone);border-color:var(--tone);color:white;font-weight:600}
+.graph-btn:hover,#figures:hover{filter:brightness(1.17)}
+.byline{font-size:13px;letter-spacing:.06em;font-weight:600;color:var(--tone)}
+#stage.graph-stage{padding:20px 2vw}
+.diagram{background:linear-gradient(122deg,white 50%,color-mix(in srgb,var(--soft) 45%,white));width:min(1300px,94vw);border:1px solid var(--line);border-radius:19px;padding:24px 28px;box-shadow:0 6px 22px #25383408;overflow-wrap:anywhere}
+.diagram[data-kind=decision]{width:max-content;min-width:min(1200px,94vw)}
+.diagram .box{font-size:15px;min-width:0;padding:13px 15px;border-color:color-mix(in srgb,var(--link) 64%,white);box-shadow:0 2px 5px #19383004}
+.diagram .title{color:var(--ink);font-size:16px}
+.diagram .meta{font-size:14px;font-weight:500;gap:5px}
+.diagram .tools{margin:8px 0 0;gap:8px}
+.diagram .tools button:not(.graph-btn){border:none;background:none;padding:0;color:var(--tone);font-size:13px}
+.diagram .tools button:hover,.cite:hover{text-decoration:underline}
+.cite{padding:0 1px;border:none;margin-left:auto;background:none;color:var(--tone);font-size:13px;min-height:0}
+.diagram .links{margin:5px 0 0}
+.figure-heading,.figure-end{width:0;min-width:100%}
+.figure-heading>.row{justify-content:space-between}
+.figure-heading h1{margin:6px 0 0;font-size:clamp(21px,2.1vw,29px);line-height:1.42}
+.figure-heading p{margin:7px 0 0;color:var(--muted)}
+.figure-heading>.row>.tools{margin:0;gap:14px}
+.figure-end:not(:empty){border-top:1px solid var(--line);margin-top:19px;padding-top:14px;color:var(--muted)}
+.figure-end p{margin:0}
+.decision-tree{margin:18px auto 0}
+.decision-tree .box{width:var(--card);max-width:none;padding:10px 14px}
+.decision-tree .box .meta{margin-bottom:3px}
+.decision-tree .outcome{width:calc(1.38 * var(--card))}
+.decision-tree .outcome .answer p{margin:3px 0 0}
+.decision-tree .limb{padding:5px 0}
+.decision-tree .children{margin-left:44px}
+.decision-tree .children:before{left:-44px;width:23px}
+.decision-tree .limb:before{left:-22px;width:22px}
+.decision-tree .limb:after{left:-22px}
+.decision-tree .fork{background:var(--soft)}
+.decision-tree .fork .title{color:var(--tone)}
+.decision-tree>.start{background:var(--tone);color:white;border-color:var(--tone);padding:20px}
+.decision-tree>.start .title{color:white;font-size:18px}
+.decision-tree>.start .meta{color:white}
+.decision-tree .via{font-weight:600}
+.track{--gap:40px;display:grid;grid-template-columns:1fr;gap:35px;margin:24px 0 0}
+.segment{min-width:0;position:relative}
+.track .box{max-width:none;width:100%}
+.track .step-card{background:var(--soft);border-color:color-mix(in srgb,var(--link) 42%,white)}
+.step-card .title{color:var(--tone);font-size:17px}
+.axis-mark,.chain-mark{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;line-height:1.55;color:var(--tone);margin-bottom:9px}
+.axis-mark .tick,.chain-mark .tick{display:inline-block;padding:2px 7px;background:white;border-radius:6px;font:600 14px/1.45 Georgia,serif;color:var(--tone);flex-shrink:0}
+.causal-track .segment+.segment:before{position:absolute;content:'↓';color:var(--tone);font:24px/1 Arial;text-align:center;top:-31px;left:6px;width:25px}
+.causal-track .segment .cut{width:calc(100% - 34px);margin-left:34px}
+.time-track .segment{padding:0 0 0 26px}
+.time-track .segment:before{content:'';background:var(--link);position:absolute;width:2px;left:6px;top:-35px;height:calc(100% + 35px)}
+.time-track .segment:first-child:before{top:23px;height:calc(100% - 23px)}
+.time-track .segment:last-child:before{height:60px}
+.time-track .segment:after{content:'';width:10px;height:10px;position:absolute;left:0;top:19px;background:var(--tone);border:2px solid white;box-shadow:0 0 0 1px var(--link);border-radius:50%}
+.segment .cut{--tone:#8a5020;--soft:#faf3e5;--link:#d7b78b;background:#fff9ee;position:relative;margin-top:20px}
+.segment .cut:before{content:'';position:absolute;top:-21px;left:24px;height:20px;border-left:2px dashed var(--link)}
+.cut .meta{font-size:13px;font-weight:600}
+@media screen and (min-width:961px){
+ .track.short{grid-template-columns:repeat(var(--steps),minmax(0,1fr));gap:var(--gap)}
+ .causal-track.short .segment+.segment:before{content:'⟶';width:var(--gap);left:calc(-1 * var(--gap));top:27px}
+ .causal-track.short .segment .cut{width:100%;margin-left:0}
+ .time-track.short .segment{padding:22px 0 0}
+ .time-track.short .segment:before{height:2px;top:6px;left:calc(-1 * var(--gap));width:calc(100% + var(--gap))}
+ .time-track.short .segment:first-child:before{left:20px;width:calc(100% - 20px)}
+ .time-track.short .segment:last-child:before{width:calc(var(--gap) + 20px)}
+ .time-track.short .segment:after{left:15px;top:0}
+}
+@media(max-width:960px), print{
+ .diagram,.diagram[data-kind=decision]{width:94vw;min-width:0;padding:15px}
+ .decision-tree,.decision-tree .limb{display:block;width:100%}
+ .decision-tree .box,.decision-tree .outcome{width:100%;max-width:none}
+ .decision-tree .children{margin:10px 0 0 13px}
+ .decision-tree .limb:before{top:27px;left:-9px;width:9px}
+ .decision-tree .limb:after,.decision-tree .limb:first-child:after,.decision-tree .limb:last-child:after{display:block;top:-10px;left:-9px;height:calc(100% + 10px)}
+ .decision-tree .limb:last-child:after{height:38px}
+ .decision-tree .children:before{display:none}
+}
+@media(max-width:740px){
+ body{font-size:15px}nav{padding:8px 10px;gap:4px}button{font-size:14px;min-height:40px;padding:6px 10px}
+ .ctrl,.row{gap:4px}.brand{font-size:16px}.brand svg{width:22px}
+ #stage{width:100%;margin:0;padding:18px 11px;zoom:1}
+ .tree,.limb{display:block;width:100%}
+ .box,.hub>.box,.box.has-table{min-width:0;max-width:none;width:100%}
+ .children{margin:10px 0 0 16px}
+ .limb:before{top:27px;left:-10px;width:10px}
+ .limb:after,.limb:first-child:after,.limb:last-child:after,.limb:only-child:after{display:block;top:-10px;left:-10px;height:calc(100% + 10px);border-left-width:1px}
+ .limb:last-child:after,.limb:only-child:after{height:38px}
+ .children:before,#scale,#hint{display:none}footer{justify-content:center}
+ .tree .children .children .children .children{margin-left:8px}
+ .tools button{padding:6px 10px}
+ #stage.graph-stage{padding:11px 8px}
+ .diagram,.diagram[data-kind=decision]{width:100%;padding:14px 11px}
+ .diagram .tools button{min-height:32px}
+ .diagram .cite{min-height:25px;padding:2px 4px}
+ .diagram .box{padding:11px 12px}
+ .figure-heading>.row{gap:5px}
+ .diagram .decision-tree .children{margin-left:12px}
+ .diagram .decision-tree .children .children .children{margin-left:8px}
+}
+@media print{
+ body,html,#viewport,#stage{height:auto;display:block;overflow:visible;background:white;padding:0;margin:0}
+ nav,footer,#path,.tools,.links,dialog{display:none!important}
+ #stage{zoom:1}
+ .tree,.limb{width:100%;display:block}
+ .box,.box.has-table,.hub>.box{width:100%;max-width:none;padding:9px;border:0;background:white;color:#122b32;break-inside:avoid}
+ .box .title,.hub>.box h1,.hub>.box .question,.hub>.box .meta{color:#124d4a}
+ .limb{padding:2px 0}
+ .children{display:block;margin-left:14px;border-left:1px solid var(--link);padding-left:9px}
+ .limb:before,.limb:after,.children:before{display:none}
+ td,th{min-width:0}table{table-layout:fixed}#viewport{position:static}
+ #stage.graph-stage{padding:0}
+ .diagram,.diagram[data-kind=decision]{width:100%;border:none;padding:0;box-shadow:none}
+ .diagram .box,.diagram .segment,.figure-heading{break-inside:avoid}
+ .diagram .decision-tree>.start .title,.diagram .decision-tree>.start .meta{color:var(--ink)}
+ .diagram .tools,.cite{display:none}
+}
+</style>
+<nav>
+<div class="row"><div class="brand"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="16" r="3"/><circle cx="26" cy="5" r="3"/><circle cx="26" cy="16" r="3"/><circle cx="26" cy="27" r="3"/><path d="M8 16h15M10 16C17 16 13 5 23 5M10 16C17 16 13 27 23 27"/></svg>LawMap</div>
+<button id="home">总图</button><button id="prev">上一级</button><button id="lookup">搜索</button><button id="figures" hidden>图解</button></div>
+<div class="ctrl"><button id="compact">只看主干</button><button id="more">展开全部</button><button id="quiz" aria-pressed="false">遮挡自测</button></div>
+</nav>
+<div id="path" aria-label="当前位置"></div>
+<main id="viewport"><div id="stage"></div></main>
+<footer><div class="row" id="scale"><button id="smaller" aria-label="缩小">−</button><button id="size" title="恢复原始大小">100%</button><button id="larger" aria-label="放大">＋</button><button id="fit">适应窗口</button></div><span id="hint"></span><span id="count" role="status"></span></footer>
+<dialog id="dialog"><header><h2 id="dialogTitle"></h2><button id="close">关闭</button></header><section id="body"></section></dialog>
+<script type="application/json" id="data">__LAW_MAP_DATA__</script>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id),root=JSON.parse($('data').textContent),source=root.sources;
+const make=(tag,cl='',s='')=>{const e=document.createElement(tag);if(cl)e.className=cl;e.textContent=s;return e};
+const btn=(title,fn,cl='')=>{const b=make('button',cl,title);b.type='button';b.onclick=fn;return b};
+const tones=[['#146858','#e4f3eb','#91bbae'],['#355c94','#e7effa','#9eb2d3'],['#994b24','#fcf0e4','#dcb193'],['#70488a','#f3eaf7','#c4a7d4'],['#236676','#e4f3f6','#8fbac3']];
+document.title=root.title+' · LawMap';
+const items=[],ids=new Map(),parent=new Map(),refs=new Map(),number=new Map(),kids=n=>n.children||[];
+function register(n,p){
+  if(p)parent.set(n,p);
+  refs.set(n,n.src||refs.get(p)||[]);
+  number.set(n,items.length);items.push(n);
+  if(n.id)ids.set(n.id,n);
+  kids(n).forEach(c=>register(c,n));
+}
+register(root);
+const trail=n=>{let l=[];for(let p=n;p;p=parent.get(p))l.unshift(p);return l};
+const kinds=new Map([['decision','判断图'],['timeline','时间轴'],['causal','因果图']]);
+const kind=n=>kinds.get(n.view);
+const charts=items.filter(n=>kind(n)&&!(n.view==='decision'&&parent.get(n)?.view==='decision'));
+let focus=root,shut=new Set(),revealed=new Set(),quiz=false,scale=1,printing=false,graph=false;
+const vp=$('viewport');
+const seen=(n,key)=>!quiz||printing||revealed.has(number.get(n)+':'+key);
+function preserve(n,change){
+  const selector='[data-n="'+number.get(n)+'"]';
+  const old=$('stage').querySelector(selector)?.getBoundingClientRect();
+  change();render();
+  const fresh=$('stage').querySelector(selector)?.getBoundingClientRect();
+  if(old&&fresh){vp.scrollTop+=fresh.top-old.top;vp.scrollLeft+=fresh.left-old.left}
+}
+function hide(n,key,word='揭晓'){
+  return btn(word,()=>preserve(n,()=>revealed.add(number.get(n)+':'+key)),'reveal')
+}
+function visit(n,depth=0){
+  if(depth>=1&&kids(n).length)shut.add(n);
+  else kids(n).forEach(k=>visit(k,depth+1));
+}
+function move(n,compact=false,useGraph=!!kind(n)){
+  focus=n;graph=useGraph;shut.clear();revealed.clear();size(1);
+  if(!graph&&(compact||kids(n).some(kind)||kids(n).reduce((v,k)=>v+kids(k).length,0)>22))visit(n);
+  render(true);
+  if(innerWidth>740){
+    const el=$('stage');
+    if(!graph&&n===root&&!shut.size&&(el.offsetWidth>vp.clientWidth*1.23||el.offsetHeight>vp.clientHeight*1.23)){
+      visit(n);render(true);
+    }
+    if(graph){
+      const h=n.view==='decision'&&innerWidth>960?vp.clientHeight/el.offsetHeight:1;
+      size(Math.max(.81,Math.min(1,(vp.clientWidth-4)/el.offsetWidth,h)));
+      vp.scrollTop=0;vp.scrollLeft=0;return;
+    }
+    size(Math.max(.78,Math.min(1,vp.clientWidth/el.offsetWidth,vp.clientHeight/el.offsetHeight)));
+    vp.scrollTop=shut.size?0:(vp.scrollHeight-vp.clientHeight)/2;
+  }
+}
+function openPanel(t){
+  $('dialogTitle').textContent=t;$('body').replaceChildren();
+  if(!$('dialog').open)$('dialog').showModal();
+  $('dialog').scrollTop=0;
+  return $('body')
+}
+function read(n){
+  const panel=openPanel(n.title);
+  if(n.via)panel.append(make('p','byline',n.via));
+  if(n.tag)panel.append(make('h3','',n.tag));
+  if(n.question)panel.append(make('p','',n.question));
+  if(n.answer)panel.append(make('p','',n.answer));
+  if(n.note)panel.append(make('p','',n.note));
+  if(!n.src&&refs.get(n).length)panel.append(make('h3','','沿用上层节点的出处'));
+  for(const k of refs.get(n)){
+    const r=source[k], label=typeof r==='string'?k:r.label,text=typeof r==='string'?r:r.text;
+    panel.append(make('h3','',label));
+    const lines=text.split(/\r?\n/);
+    if(lines.length>1&&lines.every(x=>x.includes(' | '))){
+      const div=make('div','grid'),table=make('table');
+      lines.forEach((line,i)=>{let tr=make('tr');line.split(' | ').forEach(str=>tr.append(make(i?'td':'th','',str)));table.append(tr)});
+      div.append(table);panel.append(div);
+    }else panel.append(make('p','src',text));
+  }
+}
+function tableNode(n){
+  let grid=make('div','grid'),table=make('table');grid.append(table);
+  [n.matrix.columns,...n.matrix.rows].forEach((row,y)=>{
+    let tr=make('tr');table.append(tr);
+    row.forEach((v,x)=>{
+      let cell=make(x&&y?'td':'th');tr.append(cell);
+      let tag='m'+y+'_'+x;
+      if(y&&x&&!seen(n,tag))cell.append(hide(n,tag));else cell.textContent=v;
+    });
+  });
+  return grid;
+}
+function viewButton(n){
+  const b=btn('看'+kind(n),()=>move(n),'graph-btn');b.dataset.kind=n.view;
+  return b;
+}
+function evidence(n){
+  return btn(refs.get(n).length?'依据':'详注',()=>read(n));
+}
+function linkButtons(n,box){
+  if(!n.links?.length||printing)return;
+  const links=make('div','links');
+  for(const a of n.links){
+    const target=ids.get(a.to);
+    links.append(btn(a.rel+' ↗ '+target.title,()=>move(target),'btnlink'));
+  }
+  box.append(links);
+}
+function caption(n,box){
+  if(!n.answer)return;
+  const a=make('div','answer');
+  a.append(seen(n,'a')?make('p','',n.answer):hide(n,'a','回忆后揭晓'));
+  box.append(a);
+}
+function labelFor(p,n,i){
+  if(n.role==='break')return '断点反例';
+  if(p?.view==='sequence')return '第 '+(i+1)+' 步';
+  if(p?.view==='timeline')return '时段 '+(i+1);
+  if(p?.view==='causal')return i?'第 '+i+' 环':'起因';
+  return '';
+}
+function card(n,cls,mark,inlineFork=false){
+  const box=make('div','box '+cls),meta=make('div','meta'),tools=make('div','tools');
+  box.dataset.n=number.get(n);
+  if(mark)box.append(mark);
+  else if(n.via)meta.append(make('span','via',n.via));
+  if(n.tag)meta.append(make('span','tag',n.tag));
+  if(meta.childElementCount)box.append(meta);
+  const blank=!kids(n).length&&!n.answer&&!n.matrix&&!seen(n,'t');
+  if(!blank)box.append(make('h2','title',n.title));
+  if(n.question)box.append(make('p','question',n.question));
+  if(blank)box.append(hide(n,'t','回忆后揭晓'));
+  caption(n,box);
+  if(n.matrix)box.append(tableNode(n));
+  if(!inlineFork&&kind(n))tools.append(viewButton(n));
+  else if(!inlineFork&&kids(n).some(c=>c.role!=='break'))tools.append(btn('展开细节',()=>move(n)));
+  if(!blank&&(n.note||refs.get(n).length)){
+    const b=evidence(n);
+    if(!mark&&n.via){b.className='cite';meta.append(b)}
+    else tools.append(b);
+  }
+  if(tools.childElementCount)box.append(tools);
+  if(!blank&&seen(n,'a'))linkButtons(n,box);
+  return box;
+}
+// Each fork lays out just its own children. Different depths share no fixed slots.
+function decision(n){
+  const tree=make('div','tree decision-tree'),start=make('div','box start');
+  start.dataset.n=number.get(n);
+  start.append(make('div','meta','判断起点'),make('h2','title',n.question||n.title));
+  function height(v){return v.view==='decision'?1+Math.max(...kids(v).map(height)):1}
+  const levels=height(n);
+  tree.style.setProperty('--card','clamp(184px, calc((min(94vw, 1340px) - '+(66+44*(levels-1))+'px) / '+(levels+.38)+'), 283px)');
+  function fork(q){
+    const sub=make('div','children');
+    for(const v of kids(q)){
+      const next=v.view==='decision',row=make('div','limb');
+      row.append(card(v,next?'fork':'outcome',null,next));
+      if(next)row.append(fork(v));
+      sub.append(row);
+    }
+    return sub;
+  }
+  tree.append(start,fork(n));return tree;
+}
+function track(n){
+  const time=n.view==='timeline',stages=kids(n);
+  const row=make('div','track '+(time?'time-track':'causal-track')+(stages.length<=4?' short':''));
+  row.style.setProperty('--steps',stages.length);
+  stages.forEach((v,i)=>{
+    const segment=make('div','segment'),mark=make('div',time?'axis-mark':'chain-mark');
+    mark.append(make('span','tick',time?String(i+1).padStart(2,'0'):labelFor(n,v,i)));
+    if(v.via)mark.append(make('span','via',v.via));
+    segment.append(card(v,'step-card',mark));
+    for(const c of kids(v).filter(c=>c.role==='break')){
+      const m=make('div','meta','第 '+i+' 环断点'+(c.via?' · '+c.via:''));
+      segment.append(card(c,'cut',m));
+    }
+    row.append(segment);
+  });
+  return row;
+}
+function diagram(n){
+  const el=make('section','diagram'),head=make('div','figure-heading'),bar=make('div','row'),tools=make('div','tools');
+  el.dataset.kind=n.view;
+  if(n.view!=='decision')head.dataset.n=number.get(n);
+  bar.append(make('span','byline',[kind(n),n.via,n.tag].filter(Boolean).join('　·　')));
+  if(n.note||refs.get(n).length)tools.append(evidence(n));
+  tools.append(btn('完整分支',()=>{graph=false;shut.clear();size(1);render(true);centerTree()}));
+  bar.append(tools);head.append(bar);
+  if(n.view!=='decision'||n.question)head.append(make('h1','',n.title));
+  if(n.view!=='decision'&&n.question)head.append(make('p','question',n.question));
+  el.append(head,n.view==='decision'?decision(n):track(n));
+  const end=make('div','figure-end');
+  caption(n,end);if(n.matrix)end.append(tableNode(n));
+  if(seen(n,'a'))linkButtons(n,end);
+  el.append(end);return el;
+}
+if(charts.length){
+  const b=$('figures');b.hidden=false;b.textContent='图解 '+charts.length;
+  b.onclick=()=>{
+    const list=openPanel('选择图解'),index=make('div','figure-index');
+    const tables=items.filter(n=>n.matrix&&!kind(n));
+    for(const n of [...charts,...tables]){
+      if(n===tables[0])index.append(make('h3','','相关对照表'));
+      const link=btn('',()=>{$('dialog').close();move(n)});
+      link.dataset.kind=kind(n)?n.view:'matrix';
+      link.append(make('b','',kind(n)||'对照表'),make('span','',n.title));
+      if(parent.has(n))link.append(make('small','',trail(n).slice(0,-1).map(x=>x.title).join(' / ')));
+      index.append(link);
+    }
+    list.append(index);
+  };
+}
+function draw(n,p,i,depth){
+ const children=kids(n),leaf=!children.length,closed=!printing&&shut.has(n);
+ const row=make('div',depth?'limb':'tree hub');
+ if(depth===1){const t=tones[i%tones.length];['--tone','--soft','--link'].forEach((s,j)=>row.style.setProperty(s,t[j]))}
+ const box=make('div','box'+(leaf?'':' parents')+(n.matrix?' has-table':''));row.append(box);box.dataset.n=number.get(n);
+ const meta=make('div','meta');
+ const label=labelFor(p,n,i);
+ if(label)meta.append(make('span','step',label));
+ if(n.via)meta.append(make('span','',n.via));
+ if(n.tag)meta.append(make('span','tag',n.tag));
+ if(meta.childElementCount)box.append(meta);
+ const titleHidden=leaf&&depth>0&&!n.answer&&!n.matrix&&!seen(n,'t');
+ if(!titleHidden)box.append(make(depth?'h2':'h1','title',n.title));
+ if(n.question)box.append(make('p','question',n.question));
+ if(titleHidden)box.append(hide(n,'t','回忆后揭晓'));
+ if(!closed||!kind(n)||quiz)caption(n,box);
+ if(n.matrix)box.append(tableNode(n));
+ const tools=make('div','tools');
+ if(!leaf){
+   const b=btn(closed?'＋ '+children.length+' 项':'− 收起',()=>preserve(n,()=>{if(closed)shut.delete(n);else shut.add(n)}));
+   b.setAttribute('aria-expanded',String(!closed));tools.append(b);
+   if(kind(n))tools.append(viewButton(n));
+   else if(depth)tools.append(btn('聚焦',()=>move(n)));
+ }
+ if(!titleHidden&&(n.note||refs.get(n).length))tools.append(evidence(n));
+ if(tools.childElementCount)box.append(tools);
+ if(!titleHidden&&seen(n,'a'))linkButtons(n,box);
+ if(!leaf&&!closed){
+   const sub=make('div','children'+(n.view==='sequence'?' ordered':''));
+   children.forEach((k,j)=>sub.append(draw(k,n,j,depth+1)));row.append(sub);
+ }
+ return row;
+}
+function render(reset=false){
+ const a=vp.scrollTop,b=vp.scrollLeft;
+ $('path').replaceChildren();
+ for(const n of trail(focus)){
+   if(n===focus)$('path').append(make('span','',n.title));
+   else $('path').append(btn(n.title,()=>move(n)),' / ');
+ }
+ $('path').scrollLeft=$('path').scrollWidth;
+ $('stage').classList.toggle('graph-stage',graph);
+ $('stage').replaceChildren(graph?diagram(focus):draw(focus,null,0,0));
+ $('count').textContent='当前显示 '+$('stage').querySelectorAll('[data-n]').length+' / '+items.length+' 个节点';
+ $('hint').textContent=quiz?'先回忆，再逐项揭晓。点击结束自测恢复全部答案。':graph?'点击完整分支查看细节，点击依据回读课堂材料。':'聚焦可单独查看一支。点击依据回读课堂材料。';
+ $('quiz').textContent=quiz?'结束自测':'遮挡自测';$('quiz').setAttribute('aria-pressed',String(quiz));
+ $('prev').disabled=focus===root;vp.scrollTop=reset?0:a;vp.scrollLeft=reset?0:b;
+}
+$('home').onclick=()=>move(root,items.length>30);$('prev').onclick=()=>move(parent.get(focus)||root);
+function centerTree(){if(innerWidth>740)vp.scrollTop=shut.size?0:(vp.scrollHeight-vp.clientHeight)/2}
+$('more').onclick=()=>{graph=false;shut.clear();size(1);render(true);centerTree()};
+$('compact').onclick=()=>{graph=false;shut.clear();size(1);visit(focus);render(true);centerTree()};
+$('quiz').onclick=()=>{quiz=!quiz;revealed.clear();render()};
+$('close').onclick=()=>$('dialog').close();
+$('lookup').onclick=()=>{
+ const pane=openPanel('搜索知识点与说明'),q=make('input'),results=make('div');q.id='query';q.type='search';q.placeholder='输入要查找的词';results.id='results';
+ pane.append(q,results);
+ function search(){
+   const k=q.value.trim().toLowerCase();results.replaceChildren();
+   for(const n of items){
+     if(![n.title,n.via,n.note,n.answer,n.tag,n.question,JSON.stringify(n.matrix||'')].filter(Boolean).some(s=>s.toLowerCase().includes(k)))continue;
+     const b=btn(n.title,()=>{$('dialog').close();move(n)});
+     b.append(make('small','',trail(n).slice(0,-1).map(a=>a.title).join(' / ')));results.append(b);
+   }
+   if(!results.childElementCount)results.textContent='没有匹配的节点。';
+ }
+ q.oninput=search;search();q.focus();
+};
+function size(v){
+ const old=scale,x=(vp.scrollLeft+vp.clientWidth/2)/old,y=(vp.scrollTop+vp.clientHeight/2)/old;
+ scale=Math.max(.08,Math.min(2,v));$('stage').style.setProperty('--scale',scale);$('size').textContent=Math.round(scale*100)+'%';
+ vp.scrollLeft=x*scale-vp.clientWidth/2;vp.scrollTop=y*scale-vp.clientHeight/2;
+}
+$('fit').onclick=()=>{const el=$('stage');size(Math.min(1,(vp.clientWidth-10)/el.offsetWidth,(vp.clientHeight-10)/el.offsetHeight))};
+$('smaller').onclick=()=>size(scale-.15);$('larger').onclick=()=>size(scale+.15);$('size').onclick=()=>size(1);
+window.addEventListener('beforeprint',()=>{printing=true;render()});
+window.addEventListener('afterprint',()=>{printing=false;render()});
+move(root,items.length>30);
+})();
+</script>
+</html>

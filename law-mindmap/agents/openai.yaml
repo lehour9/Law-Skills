@@ -1,0 +1,4 @@
+interface:
+  display_name: "法学复习思维导图"
+  short_description: "按法学知识点的逻辑选用判断图、时间轴、因果图或对照表，生成交互导图"
+  default_prompt: "请用 $law-mindmap 把指定笔记做成复习导图，按每个知识点的逻辑自主选择呈现方式，保留课堂依据、例外和未决问题。"
